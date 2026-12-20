@@ -15,15 +15,18 @@ Mirror (neu raw bi chan):
 loadstring(game:HttpGet("https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/loader.lua"))()
 ```
 
-Nhap bat ky key nao vao panel roi bam KIEM TRA -> vao hub.
+Lan dau: nhap bat ky key nao vao panel roi bam KIEM TRA -> vao hub.
+Cac lan execute sau: hub mo thang, khong hien panel.
 
 ## Tinh nang
 
 - Bypass truc tiep ham xac thuc trong bo nho (`TrauHubKeySystem` -> auth state closure), khong phu thuoc key free hay server key.
+- Luu dang nhap: sau lan vao hub dau tien, key silent duoc ghi vao `getgenv().Key` + `RealKidSaveKey.txt` (va ghi de lai trong luc hub on dinh) nen execute lai khong con panel.
+- Chuyen server / teleport: dang ky `queue_on_teleport` de tu dong seed key va chay lai loader tren server moi; neu panel van hien thi thi watcher tu patch va tu dong submit key qua callback Lua that (khong dung `firesignal` vi la no-op tren Real).
 - Khong dung `hookfunction` / `hookmetamethod` vao network.
 - Tu dong tra ve trang thai `AUTHORIZED` kem `precheck` va `unlock` cho bat ky key nao ban nhap.
 - Popup "CRACKED BY KHANG" + `discord.gg/VGbMGQbhUf` moi lan chay.
-- Tuong thich executor ho tro `getgenv`, `loadstring`, `game:HttpGet`, `getconnections`, `debug.getupvalues`: Real, Wave, Delta, Solara, Xeno...
+- Tuong thich executor ho tro `getgenv`, `loadstring`, `game:HttpGet`, `getconnections`, `debug.getupvalues`, `queue_on_teleport`: Real, Wave, Delta, Solara, Xeno...
 
 ## Lien he
 
