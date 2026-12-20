@@ -25,9 +25,10 @@ Cac lan execute sau: hub mo thang, khong hien panel.
 - Chuyen server / teleport: dang ky `queue_on_teleport` de tu dong seed key va chay lai loader tren server moi; neu panel van hien thi thi watcher tu patch va tu dong submit key qua callback Lua that (khong dung `firesignal` vi la no-op tren Real).
 - Khong dung `hookfunction` / `hookmetamethod` vao network.
 - Tu dong tra ve trang thai `AUTHORIZED` kem `precheck` va `unlock` cho bat ky key nao ban nhap.
-- Popup "CRACKED BY KHANG" + `discord.gg/VGbMGQbhUf` moi lan chay.
+- Popup "CRACKED BY KHANG" (460×148, dark-glass card, gradient rim, K badge, countdown bar, sheen sweep) + `discord.gg/VGbMGQbhUf` moi lan chay.
 - Anh menu: doi logo Topbar + nut noi (FAB) cua RealKid Hub sang wallpaper anime den trang (JPEG nhung san trong loader -> ghi `RealKidMenuImage.jpg` -> `getcustomasset`). Override truoc khi chay bang `getgenv().RealKidMenuImage = "rbxassetid://<id>"` neu muon anh khac.
-- Panel key: them dong huong dan song ngu "Nhập bất cứ gì vào ô để đăng nhập / Enter anything in the box to log in" (panel tu noi them 56px de chua dong nay).
+- Panel key: skin lai panel theo phong cach dark-glass (gradient rim cyan->violet->pink, nut gradient), doi placeholder thanh "Nhập bất cứ gì...", them the huong dan song ngu dep mat "Nhập bất cứ gì để đăng nhập / Type anything in the box to log in" (panel tu noi 320->396 de chua the).
+- Loader phu (Hop, KaiTunV4, kaitunlevi, kaitundungeon, anhdomixi) cung co popup + hint popup + bypass panel tuong tu.
 - Tuong thich executor ho tro `getgenv`, `loadstring`, `game:HttpGet`, `getconnections`, `debug.getupvalues`, `queue_on_teleport`, `writefile`, `getcustomasset`: Real, Wave, Delta, Solara, Xeno...
 
 ## Lien he
