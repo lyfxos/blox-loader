@@ -56,7 +56,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/lyfxos/blox-loader/ma
 **Sub loader** - pick a sibling (Kaitun Dungeon, KaiTun V4, Kaitun Leviathan, Kaitun Max, RealKid Hop, Egg, Halloween, Anh Do Mixi):
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/lyfxos/blox-loader/main/hub.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/lyfxos/blox-loader/main/sub.lua"))()
 ```
 
 Builds with loader config open a config screen (toggles, dropdowns, numbers, key, string lists) and `LƯU & CHẠY` writes them into `getgenv()` then runs that build keyless. Builds without loader config (Egg, Halloween, Anh Do Mixi) launch straight. Both loaders share `cfg.lua` (config screen) and `universal.lua` (keyless shim). Mirrors: `cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/...` (may lag the cache), `raw.githack.com/lyfxos/blox-loader/main/...`.
