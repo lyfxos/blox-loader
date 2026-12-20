@@ -52,49 +52,68 @@ local PRECHECK_BY_ID = {
 	anhdomixi = PRECHECK_MAIN,
 	realkidegg = PRECHECK_MAIN,
 	egg = PRECHECK_MAIN,
+	realkidhalloween = PRECHECK_MAIN,
+	halloween = PRECHECK_MAIN,
 	kaitundungeon = PRECHECK_DUNGEON,
 	dungeon = PRECHECK_DUNGEON,
 	kaitun = PRECHECK_KAITUN,
+	kaitunmax = PRECHECK_KAITUN,
 	kaitunv4 = PRECHECK_KAITUN,
 	kaitunlevi = PRECHECK_KAITUN,
 	hop = PRECHECK_HOP,
 	realkidhop = PRECHECK_HOP,
 }
 
+-- Official CDN payloads first; the realkidhub/realkid repo files are one-line
+-- redirects to these on the same CDN, kept as fallback when a path moves.
 local TARGETS = {
 	{ id = "main", sources = {
 		"https://cdnrealkidhub.pages.dev/BloxFruits.lua",
-		"https://raw.githubusercontent.com/realkidhub/realkid/refs/heads/main/main.lua",
-		"https://cdn.jsdelivr.net/gh/realkidhub/realkid@main/main.lua",
+		"https://raw.githubusercontent.com/realkidhub/Games/refs/heads/main/BloxFruits.lua",
 	} },
 	{ id = "egg", sources = {
 		"https://cdnrealkidhub.pages.dev/RealKidEgg.lua",
+		"https://raw.githubusercontent.com/realkidhub/Games/refs/heads/main/RealKidEgg.lua",
 	} },
 	{ id = "hop", sources = {
-		"https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/src_hop.lua",
-		"https://raw.githubusercontent.com/lyfxos/blox-loader/main/src_hop.lua",
 		"https://cdnrealkidhub.pages.dev/RealKidHop.lua",
+		"https://raw.githubusercontent.com/realkidhub/realkid/refs/heads/main/RealKidHop.lua",
 	} },
 	{ id = "kaitunv4", sources = {
-		"https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/src_kaitunv4.lua",
-		"https://raw.githubusercontent.com/lyfxos/blox-loader/main/src_kaitunv4.lua",
 		"https://cdnrealkidhub.pages.dev/kaitunv4.lua",
+		"https://raw.githubusercontent.com/realkidhub/realkid/refs/heads/main/RealKidKaiTunV4.lua",
 	} },
 	{ id = "kaitunlevi", sources = {
-		"https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/src_kaitunlevi.lua",
-		"https://raw.githubusercontent.com/lyfxos/blox-loader/main/src_kaitunlevi.lua",
 		"https://cdnrealkidhub.pages.dev/kaitunlevi.lua",
+		"https://raw.githubusercontent.com/realkidhub/realkid/refs/heads/main/kaitunlevi.lua",
 	} },
 	{ id = "kaitundungeon", sources = {
-		"https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/src_kaitundungeon.lua",
-		"https://raw.githubusercontent.com/lyfxos/blox-loader/main/src_kaitundungeon.lua",
 		"https://cdnrealkidhub.pages.dev/kaitundungeon.lua",
+		"https://raw.githubusercontent.com/realkidhub/realkid/refs/heads/main/kaitundungeon.lua",
+	} },
+	{ id = "kaitunmax", sources = {
+		"https://cdnrealkidhub.pages.dev/kaitun.lua",
+		"https://raw.githubusercontent.com/realkidhub/realkid/refs/heads/main/kaitun.lua",
 	} },
 	{ id = "anhdomixi", sources = {
-		"https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/src_anhdomixi.lua",
-		"https://raw.githubusercontent.com/lyfxos/blox-loader/main/src_anhdomixi.lua",
 		"https://cdnrealkidhub.pages.dev/anhdomixi.lua",
 	} },
+	{ id = "halloween", sources = {
+		"https://cdnrealkidhub.pages.dev/RealKidHalloween.lua",
+		"https://raw.githubusercontent.com/realkidhub/realkid/refs/heads/main/KaitunHalloween.lua",
+	} },
+}
+
+local ALIASES = {
+	kaitun = "kaitunmax",
+	max = "kaitunmax",
+	v4 = "kaitunv4",
+	levi = "kaitunlevi",
+	dungeon = "kaitundungeon",
+	egg = "egg",
+	blox = "main",
+	anh = "anhdomixi",
+	halloween = "halloween",
 }
 
 local S = {
@@ -692,6 +711,7 @@ end
 -- the executor to switch, or set __rk21_auto = {"main","dungeon"} to chain.
 local function targetById(id)
 	local want = normId(id)
+	want = ALIASES[want] or want
 	for _, t in ipairs(TARGETS) do
 		if normId(t.id) == want then return t end
 	end
@@ -714,8 +734,10 @@ end
 task.spawn(function()
 	sleep(0.25)
 	local queue = env.__rk21_auto
-	if type(queue) ~= "table" or #queue == 0 then
+	if queue == nil then
 		queue = { "main" }
+	elseif type(queue) ~= "table" then
+		queue = {}
 	end
 	for _, id in ipairs(queue) do
 		S.run(id)
