@@ -1,7 +1,7 @@
-# RealKid Hub - Any-Key Loader (cracked by Khang)
+# RealKid Hub - Keyless Bypass Loader (cracked by Khang)
 
-Loader bypass key system cho RealKid Hub v5 (Blox Fruits): nhap key gi cung
-vao duoc. Key free dung ngam: `LAYBOREALKID`.
+Loader bypass key system thuc su cho RealKid Hub v5 (Blox Fruits): khong dung
+key free, nhap bat ky key nao vao panel cung vao duoc hub.
 
 ## Cach dung
 
@@ -19,12 +19,11 @@ Nhap bat ky key nao vao panel roi bam KIEM TRA -> vao hub.
 
 ## Tinh nang
 
-- Zero hook: khong `hookfunction`, khong `hookmetamethod`, khong doi metatable, khong wrap `request`/`game.HttpGet`.
-- Mo panel key that (khong seed key truoc). Poll panel moi 0.15s: khi ban nhap key bat ky hoac bam KIEM TRA, loader ghi `getgenv().Key = "LAYBOREALKID"` + `RealKidSaveKey.txt`, xoa co `RealKidHubAuthLoading`, dong panel, huy thread panel va chay lai blob hub tu CDN chinh thuc (`cdnrealkidhub.pages.dev/BloxFruits.lua`) -> hub mo thang UI, khong con "Ket noi gian doan".
-- Neu may da co san key hop le trong `RealKidSaveKey.txt` thi hub mo ngay, khong hien panel.
-- Nhan dien dung cua so hub `RealKid Hub` (nam long trong ScreenGui an trong CoreGui) de khong reload lap.
+- Bypass truc tiep ham xac thuc trong bo nho (`TrauHubKeySystem` -> auth state closure), khong phu thuoc key free hay server key.
+- Khong dung `hookfunction` / `hookmetamethod` vao network.
+- Tu dong tra ve trang thai `AUTHORIZED` kem `precheck` va `unlock` cho bat ky key nao ban nhap.
 - Popup "CRACKED BY KHANG" + `discord.gg/VGbMGQbhUf` moi lan chay.
-- Hop voi executor co `getgenv`, `loadstring`, `game:HttpGet`, `writefile`, `firesignal`/`getconnections`: Real, Solara, Delta, Xeno, Wave, Arceus...
+- Tuong thich executor ho tro `getgenv`, `loadstring`, `game:HttpGet`, `getconnections`, `debug.getupvalues`: Real, Wave, Delta, Solara, Xeno...
 
 ## Lien he
 
