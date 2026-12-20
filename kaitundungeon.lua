@@ -1,7 +1,8 @@
 --!nocheck
 -- RealKid sibling script loader
 -- Keyless: answers the auth handshake, patches the decoded payload after the
--- signature check, and falls back to filling any key panel with an arbitrary key.
+-- signature check, and bypasses any remaining key panel by patching its auth
+-- closure in memory (any key gets in) with direct callback invocation.
 
 -- --------------------------------------------------------------- branding
 local DISCORD = "https://discord.gg/VGbMGQbhUf"
@@ -13,7 +14,7 @@ task.spawn(function()
 		local TweenService = game:GetService("TweenService")
 
 		local DURATION = 14
-		local W, H = 440, 140
+		local W, H = 460, 148
 
 		local hosts = {}
 		local okC, cg = pcall(function() return game:GetService("CoreGui") end)
@@ -39,133 +40,145 @@ task.spawn(function()
 		end
 		if not gui then return end
 
-		-- soft glow behind the card
+		local function rgb(r, g, b)
+			return Color3.fromRGB(r, g, b)
+		end
+
+		local function corner(inst, radius)
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0, radius)
+			c.Parent = inst
+			return c
+		end
+
+		local function stroke(inst, thickness, color, transparency)
+			local s = Instance.new("UIStroke")
+			s.Thickness = thickness
+			s.Color = color
+			s.Transparency = transparency
+			s.Parent = inst
+			return s
+		end
+
+		-- soft outer glow
 		local glow = Instance.new("Frame")
 		glow.Name = "Glow"
 		glow.AnchorPoint = Vector2.new(0.5, 0)
-		glow.Position = UDim2.new(0.5, 0, 0, -190)
-		glow.Size = UDim2.new(0, W + 14, 0, H + 14)
-		glow.BackgroundColor3 = Color3.fromRGB(84, 110, 255)
-		glow.BackgroundTransparency = 0.86
+		glow.Position = UDim2.new(0.5, 0, 0, -220)
+		glow.Size = UDim2.new(0, W + 20, 0, H + 20)
+		glow.BackgroundColor3 = rgb(74, 88, 255)
+		glow.BackgroundTransparency = 0.9
 		glow.BorderSizePixel = 0
 		glow.Parent = gui
-		local glowCorner = Instance.new("UICorner")
-		glowCorner.CornerRadius = UDim.new(0, 21)
-		glowCorner.Parent = glow
+		corner(glow, 24)
 
 		local card = Instance.new("Frame")
 		card.Name = "Card"
 		card.AnchorPoint = Vector2.new(0.5, 0)
-		card.Position = UDim2.new(0.5, 0, 0, -190)
+		card.Position = UDim2.new(0.5, 0, 0, -220)
 		card.Size = UDim2.new(0, W, 0, H)
-		card.BackgroundColor3 = Color3.fromRGB(16, 16, 28)
+		card.BackgroundColor3 = rgb(12, 13, 25)
 		card.BackgroundTransparency = 0.02
 		card.BorderSizePixel = 0
 		card.ClipsDescendants = true
 		card.Parent = gui
-
-		local cardCorner = Instance.new("UICorner")
-		cardCorner.CornerRadius = UDim.new(0, 16)
-		cardCorner.Parent = card
+		corner(card, 18)
 
 		local bgGrad = Instance.new("UIGradient")
-		bgGrad.Rotation = 35
+		bgGrad.Rotation = 32
 		bgGrad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(17, 18, 34)),
-			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(24, 22, 46)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(38, 22, 68)),
+			ColorSequenceKeypoint.new(0, rgb(12, 13, 24)),
+			ColorSequenceKeypoint.new(0.56, rgb(18, 16, 38)),
+			ColorSequenceKeypoint.new(1, rgb(33, 20, 62)),
 		})
 		bgGrad.Parent = card
 
-		-- decorative blobs
+		-- ambient colour blobs
 		local blobA = Instance.new("Frame")
-		blobA.Size = UDim2.new(0, 170, 0, 170)
-		blobA.Position = UDim2.new(1, -85, 0, -100)
-		blobA.BackgroundColor3 = Color3.fromRGB(112, 76, 255)
+		blobA.Size = UDim2.new(0, 190, 0, 190)
+		blobA.Position = UDim2.new(1, -100, 0, -112)
+		blobA.BackgroundColor3 = rgb(96, 72, 255)
 		blobA.BackgroundTransparency = 0.88
 		blobA.BorderSizePixel = 0
 		blobA.Parent = card
-		local blobACorner = Instance.new("UICorner")
-		blobACorner.CornerRadius = UDim.new(1, 0)
-		blobACorner.Parent = blobA
+		corner(blobA, 999)
 
 		local blobB = Instance.new("Frame")
-		blobB.Size = UDim2.new(0, 150, 0, 150)
-		blobB.Position = UDim2.new(0, -70, 1, -60)
-		blobB.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
-		blobB.BackgroundTransparency = 0.9
+		blobB.Size = UDim2.new(0, 170, 0, 170)
+		blobB.Position = UDim2.new(0, -82, 1, -74)
+		blobB.BackgroundColor3 = rgb(0, 170, 255)
+		blobB.BackgroundTransparency = 0.91
 		blobB.BorderSizePixel = 0
 		blobB.Parent = card
-		local blobBCorner = Instance.new("UICorner")
-		blobBCorner.CornerRadius = UDim.new(1, 0)
-		blobBCorner.Parent = blobB
+		corner(blobB, 999)
 
-		-- gradient border
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness = 1.5
-		stroke.Transparency = 0.45
-		stroke.Parent = card
-		local strokeGrad = Instance.new("UIGradient")
-		strokeGrad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 190, 255)),
-			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 120, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 90, 190)),
+		-- gradient rim
+		local rim = stroke(card, 1.5, rgb(255, 255, 255), 0.35)
+		local rimGrad = Instance.new("UIGradient")
+		rimGrad.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, rgb(0, 195, 255)),
+			ColorSequenceKeypoint.new(0.5, rgb(148, 122, 255)),
+			ColorSequenceKeypoint.new(1, rgb(255, 95, 190)),
 		})
-		strokeGrad.Parent = stroke
+		rimGrad.Parent = rim
+
+		local topLine = Instance.new("Frame")
+		topLine.Position = UDim2.new(0, 16, 0, 0)
+		topLine.Size = UDim2.new(1, -32, 0, 1)
+		topLine.BackgroundColor3 = rgb(255, 255, 255)
+		topLine.BackgroundTransparency = 0.88
+		topLine.BorderSizePixel = 0
+		topLine.Parent = card
 
 		-- K badge
 		local badge = Instance.new("Frame")
 		badge.Name = "Badge"
-		badge.Position = UDim2.new(0, 18, 0, 16)
+		badge.Position = UDim2.new(0, 18, 0, 18)
 		badge.Size = UDim2.new(0, 46, 0, 46)
-		badge.BackgroundColor3 = Color3.fromRGB(80, 90, 255)
+		badge.BackgroundColor3 = rgb(82, 92, 248)
 		badge.BorderSizePixel = 0
 		badge.Parent = card
-		local badgeCorner = Instance.new("UICorner")
-		badgeCorner.CornerRadius = UDim.new(0, 13)
-		badgeCorner.Parent = badge
+		corner(badge, 14)
+
 		local badgeGrad = Instance.new("UIGradient")
 		badgeGrad.Rotation = 45
 		badgeGrad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 200, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 80, 255)),
+			ColorSequenceKeypoint.new(0, rgb(0, 200, 255)),
+			ColorSequenceKeypoint.new(1, rgb(144, 84, 255)),
 		})
 		badgeGrad.Parent = badge
-		local badgeStroke = Instance.new("UIStroke")
-		badgeStroke.Thickness = 1
-		badgeStroke.Color = Color3.fromRGB(255, 255, 255)
-		badgeStroke.Transparency = 0.55
-		badgeStroke.Parent = badge
+		stroke(badge, 1, rgb(255, 255, 255), 0.62)
+
 		local badgeText = Instance.new("TextLabel")
 		badgeText.Size = UDim2.new(1, 0, 1, 0)
 		badgeText.BackgroundTransparency = 1
 		badgeText.Font = Enum.Font.GothamBlack
 		badgeText.Text = "K"
-		badgeText.TextColor3 = Color3.fromRGB(255, 255, 255)
-		badgeText.TextSize = 24
+		badgeText.TextColor3 = rgb(255, 255, 255)
+		badgeText.TextSize = 23
 		badgeText.Parent = badge
 
 		local title = Instance.new("TextLabel")
 		title.Name = "Title"
-		title.Position = UDim2.new(0, 78, 0, 9)
-		title.Size = UDim2.new(1, -180, 0, 26)
+		title.Position = UDim2.new(0, 78, 0, 13)
+		title.Size = UDim2.new(1, -190, 0, 25)
 		title.BackgroundTransparency = 1
 		title.Font = Enum.Font.GothamBlack
 		title.Text = "CRACKED BY KHANG"
-		title.TextColor3 = Color3.fromRGB(255, 255, 255)
-		title.TextSize = 18
+		title.TextColor3 = rgb(255, 255, 255)
+		title.TextSize = 17
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		title.Parent = card
 
 		local sub = Instance.new("TextLabel")
 		sub.Name = "Subtitle"
-		sub.Position = UDim2.new(0, 78, 0, 35)
-		sub.Size = UDim2.new(1, -100, 0, 18)
+		sub.Position = UDim2.new(0, 78, 0, 38)
+		sub.Size = UDim2.new(1, -160, 0, 18)
 		sub.BackgroundTransparency = 1
 		sub.Font = Enum.Font.GothamMedium
 		sub.Text = "Discord  •  " .. DISCORD_LABEL
-		sub.TextColor3 = Color3.fromRGB(150, 200, 255)
-		sub.TextSize = 13
+		sub.TextColor3 = rgb(148, 190, 250)
+		sub.TextSize = 12
 		sub.TextXAlignment = Enum.TextXAlignment.Left
 		sub.Parent = card
 
@@ -173,45 +186,39 @@ task.spawn(function()
 		local pill = Instance.new("Frame")
 		pill.Name = "Pill"
 		pill.AnchorPoint = Vector2.new(1, 0)
-		pill.Position = UDim2.new(1, -18, 0, 14)
-		pill.Size = UDim2.new(0, 78, 0, 20)
-		pill.BackgroundColor3 = Color3.fromRGB(16, 52, 38)
-		pill.BackgroundTransparency = 0.15
+		pill.Position = UDim2.new(1, -18, 0, 20)
+		pill.Size = UDim2.new(0, 84, 0, 22)
+		pill.BackgroundColor3 = rgb(12, 42, 34)
+		pill.BackgroundTransparency = 0.08
 		pill.BorderSizePixel = 0
 		pill.Parent = card
-		local pillCorner = Instance.new("UICorner")
-		pillCorner.CornerRadius = UDim.new(1, 0)
-		pillCorner.Parent = pill
-		local pillStroke = Instance.new("UIStroke")
-		pillStroke.Thickness = 1
-		pillStroke.Color = Color3.fromRGB(60, 220, 140)
-		pillStroke.Transparency = 0.55
-		pillStroke.Parent = pill
+		corner(pill, 999)
+		stroke(pill, 1, rgb(64, 225, 150), 0.5)
+
 		local dot = Instance.new("Frame")
 		dot.Size = UDim2.new(0, 6, 0, 6)
-		dot.Position = UDim2.new(0, 9, 0.5, -3)
-		dot.BackgroundColor3 = Color3.fromRGB(60, 230, 140)
+		dot.Position = UDim2.new(0, 10, 0.5, -3)
+		dot.BackgroundColor3 = rgb(64, 235, 155)
 		dot.BorderSizePixel = 0
 		dot.Parent = pill
-		local dotCorner = Instance.new("UICorner")
-		dotCorner.CornerRadius = UDim.new(1, 0)
-		dotCorner.Parent = dot
+		corner(dot, 999)
+
 		local pillText = Instance.new("TextLabel")
-		pillText.Position = UDim2.new(0, 20, 0, 0)
-		pillText.Size = UDim2.new(1, -24, 1, 0)
+		pillText.Position = UDim2.new(0, 22, 0, 0)
+		pillText.Size = UDim2.new(1, -26, 1, 0)
 		pillText.BackgroundTransparency = 1
 		pillText.Font = Enum.Font.GothamBold
 		pillText.Text = "KEYLESS"
-		pillText.TextColor3 = Color3.fromRGB(120, 240, 170)
+		pillText.TextColor3 = rgb(132, 246, 182)
 		pillText.TextSize = 10
 		pillText.TextXAlignment = Enum.TextXAlignment.Left
 		pillText.Parent = pill
 
 		local divider = Instance.new("Frame")
-		divider.Position = UDim2.new(0, 18, 0, 66)
+		divider.Position = UDim2.new(0, 18, 0, 76)
 		divider.Size = UDim2.new(1, -36, 0, 1)
-		divider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		divider.BackgroundTransparency = 0.88
+		divider.BackgroundColor3 = rgb(255, 255, 255)
+		divider.BackgroundTransparency = 0.9
 		divider.BorderSizePixel = 0
 		divider.Parent = card
 
@@ -225,67 +232,63 @@ task.spawn(function()
 			end)
 		end
 
-		local function makeBtn(name, text, cx, w, h, gradient)
+		local function makeBtn(name, text, cx, w, primary)
+			local h = 40
 			local b = Instance.new("TextButton")
 			b.Name = name
 			b.AnchorPoint = Vector2.new(0.5, 0.5)
-			b.Position = UDim2.new(0, cx, 0, 98)
+			b.Position = UDim2.new(0, cx, 0, 108)
 			b.Size = UDim2.new(0, w, 0, h)
-			b.BackgroundColor3 = gradient and Color3.fromRGB(90, 96, 245) or Color3.fromRGB(34, 38, 62)
+			b.BackgroundColor3 = primary and rgb(86, 104, 246) or rgb(24, 29, 52)
+			b.BackgroundTransparency = primary and 0 or 0.04
 			b.BorderSizePixel = 0
 			b.AutoButtonColor = false
 			b.Font = Enum.Font.GothamBold
 			b.Text = text
-			b.TextColor3 = Color3.fromRGB(255, 255, 255)
+			b.TextColor3 = rgb(255, 255, 255)
 			b.TextSize = 13
 			b.Parent = card
+			corner(b, 11)
 
-			local c = Instance.new("UICorner")
-			c.CornerRadius = UDim.new(0, 10)
-			c.Parent = b
-
-			if gradient then
-				local g = Instance.new("UIGradient")
-				g.Rotation = 20
+			local g = Instance.new("UIGradient")
+			g.Rotation = 18
+			if primary then
 				g.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, Color3.fromRGB(88, 101, 242)),
-					ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 82, 255)),
+					ColorSequenceKeypoint.new(0, rgb(78, 112, 255)),
+					ColorSequenceKeypoint.new(1, rgb(150, 84, 255)),
 				})
-				g.Parent = b
+			else
+				g.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, rgb(30, 36, 64)),
+					ColorSequenceKeypoint.new(1, rgb(21, 25, 46)),
+				})
 			end
+			g.Parent = b
 
-			local s = Instance.new("UIStroke")
-			s.Thickness = 1
-			s.Color = gradient and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(120, 140, 210)
-			s.Transparency = gradient and 0.7 or 0.55
-			s.Parent = b
+			local s = stroke(b, 1, primary and rgb(255, 255, 255) or rgb(120, 145, 220), primary and 0.68 or 0.5)
 
 			b.MouseEnter:Connect(function()
-				TweenService:Create(b, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
-					Size = UDim2.new(0, w + 4, 0, h + 2),
-				}):Play()
-				s.Transparency = gradient and 0.35 or 0.15
+				pcall(function()
+					TweenService:Create(b, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+						BackgroundTransparency = primary and 0.06 or 0.1,
+					}):Play()
+					s.Transparency = primary and 0.35 or 0.18
+				end)
 			end)
 			b.MouseLeave:Connect(function()
-				TweenService:Create(b, TweenInfo.new(0.15, Enum.EasingStyle.Quad), {
-					Size = UDim2.new(0, w, 0, h),
-				}):Play()
-				s.Transparency = gradient and 0.7 or 0.55
+				pcall(function()
+					TweenService:Create(b, TweenInfo.new(0.14, Enum.EasingStyle.Quad), {
+						BackgroundTransparency = primary and 0 or 0.04,
+					}):Play()
+					s.Transparency = primary and 0.68 or 0.5
+				end)
 			end)
 
 			return b
 		end
 
-		local copyBtn = makeBtn("CopyBtn", "Copy Link", 107, 178, 40, false)
-		local joinBtn = makeBtn("JoinBtn", "Join Discord", 314, 216, 40, true)
-
-		local function flash(btn, text, done)
-			btn.Text = text
-			if done then return end
-			task.delay(1.8, function()
-				if btn.Parent then btn.Text = text == "Copied!" and "Copy Link" or "Join Discord" end
-			end)
-		end
+		local copyBtn = makeBtn("CopyBtn", "Copy Link", 101, 166, false)
+		local joinBtn = makeBtn("JoinBtn", "Join Discord", 318, 248, true)
 
 		copyBtn.MouseButton1Click:Connect(function()
 			copyLink()
@@ -303,36 +306,35 @@ task.spawn(function()
 			end)
 		end)
 
-		-- countdown bar
+		-- thin countdown bar
 		local barBg = Instance.new("Frame")
-		barBg.Position = UDim2.new(0, 0, 1, -3)
-		barBg.Size = UDim2.new(1, 0, 0, 3)
-		barBg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		barBg.BackgroundTransparency = 0.9
+		barBg.Position = UDim2.new(0, 0, 1, -2)
+		barBg.Size = UDim2.new(1, 0, 0, 2)
+		barBg.BackgroundColor3 = rgb(255, 255, 255)
+		barBg.BackgroundTransparency = 0.92
 		barBg.BorderSizePixel = 0
 		barBg.Parent = card
 		local barFill = Instance.new("Frame")
-		barFill.Position = UDim2.new(0, 0, 0, 0)
 		barFill.Size = UDim2.new(1, 0, 1, 0)
-		barFill.BackgroundColor3 = Color3.fromRGB(90, 200, 255)
+		barFill.BackgroundColor3 = rgb(90, 200, 255)
 		barFill.BorderSizePixel = 0
 		barFill.Parent = barBg
 		local barGrad = Instance.new("UIGradient")
 		barGrad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 210, 255)),
-			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(140, 110, 255)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 90, 190)),
+			ColorSequenceKeypoint.new(0, rgb(0, 210, 255)),
+			ColorSequenceKeypoint.new(0.5, rgb(140, 110, 255)),
+			ColorSequenceKeypoint.new(1, rgb(255, 90, 190)),
 		})
 		barGrad.Parent = barFill
 
-		-- gloss sweep
+		-- subtle gloss sweep
 		local sheen = Instance.new("Frame")
 		sheen.Name = "Sheen"
-		sheen.Size = UDim2.new(0, 90, 1, 0)
-		sheen.Position = UDim2.new(0, -130, 0, 0)
-		sheen.Rotation = 16
-		sheen.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		sheen.BackgroundTransparency = 0.82
+		sheen.Size = UDim2.new(0, 110, 1, 0)
+		sheen.Position = UDim2.new(0, -160, 0, 0)
+		sheen.Rotation = 18
+		sheen.BackgroundColor3 = rgb(255, 255, 255)
+		sheen.BackgroundTransparency = 0.92
 		sheen.BorderSizePixel = 0
 		sheen.Parent = card
 		local sheenGrad = Instance.new("UIGradient")
@@ -345,54 +347,364 @@ task.spawn(function()
 
 		local alive = true
 
-		-- entrance
-		local enterInfo = TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-		TweenService:Create(card, enterInfo, { Position = UDim2.new(0.5, 0, 0, 18) }):Play()
-		TweenService:Create(glow, enterInfo, { Position = UDim2.new(0.5, 0, 0, 14) }):Play()
+		local enterInfo = TweenInfo.new(0.52, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		TweenService:Create(card, enterInfo, { Position = UDim2.new(0.5, 0, 0, 24) }):Play()
+		TweenService:Create(glow, enterInfo, { Position = UDim2.new(0.5, 0, 0, 18) }):Play()
 
-		-- countdown
 		TweenService:Create(barFill, TweenInfo.new(DURATION, Enum.EasingStyle.Linear), {
 			Size = UDim2.new(0, 0, 1, 0),
 		}):Play()
 
-		-- ambient pulse on the glow
 		task.spawn(function()
 			while alive do
-				local up = TweenService:Create(glow, TweenInfo.new(1.8, Enum.EasingStyle.Sine), { BackgroundTransparency = 0.78 })
+				local up = TweenService:Create(glow, TweenInfo.new(1.9, Enum.EasingStyle.Sine), {
+					BackgroundTransparency = 0.84,
+				})
 				up:Play()
 				up.Completed:Wait()
 				if not alive then break end
-				local down = TweenService:Create(glow, TweenInfo.new(1.8, Enum.EasingStyle.Sine), { BackgroundTransparency = 0.9 })
+				local down = TweenService:Create(glow, TweenInfo.new(1.9, Enum.EasingStyle.Sine), {
+					BackgroundTransparency = 0.92,
+				})
 				down:Play()
 				down.Completed:Wait()
 			end
 		end)
 
-		-- periodic gloss sweep
 		task.spawn(function()
-			task.wait(0.7)
+			task.wait(0.8)
 			while alive do
-				local sweep = TweenService:Create(sheen, TweenInfo.new(1.05, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
-					Position = UDim2.new(1, 140, 0, 0),
+				local sweep = TweenService:Create(sheen, TweenInfo.new(1.15, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+					Position = UDim2.new(1, 160, 0, 0),
 				})
 				sweep:Play()
 				sweep.Completed:Wait()
 				if not alive then break end
-				sheen.Position = UDim2.new(0, -130, 0, 0)
-				task.wait(3.2)
+				sheen.Position = UDim2.new(0, -160, 0, 0)
+				task.wait(4.0)
 			end
 		end)
 
 		task.delay(DURATION, function()
 			alive = false
-			local outInfo = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			TweenService:Create(card, outInfo, { Position = UDim2.new(0.5, 0, 0, -190) }):Play()
-			TweenService:Create(glow, outInfo, { Position = UDim2.new(0.5, 0, 0, -190) }):Play()
-			task.wait(0.45)
+			local outInfo = TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			TweenService:Create(card, outInfo, { Position = UDim2.new(0.5, 0, 0, -220) }):Play()
+			TweenService:Create(glow, outInfo, { Position = UDim2.new(0.5, 0, 0, -226) }):Play()
+			task.wait(0.4)
 			gui:Destroy()
 		end)
 	end)
 end)
+
+-- ---------------------------------------------------- key hint popup (glass)
+-- Bottom-center hint card shown once when a RealKid sibling loader raises its
+-- key panel. Same dark-glass design language as the KhangCracked banner:
+-- gradient rim, ambient blobs, K badge, thin countdown bar, sheen sweep, glow.
+local function showKeyHint()
+	local g = _G
+	if type(getgenv) == "function" then
+		local ok, shared = pcall(getgenv)
+		if ok and type(shared) == "table" then g = shared end
+	end
+	if g.__rkKeyHintShown then return end
+	g.__rkKeyHintShown = true
+
+	task.spawn(function()
+		pcall(function()
+			local Players = game:GetService("Players")
+			local TweenService = game:GetService("TweenService")
+
+			local DURATION = 8
+			local W, H = 460, 112
+
+			local hosts = {}
+			local okC, cg = pcall(function() return game:GetService("CoreGui") end)
+			if okC and cg then hosts[#hosts + 1] = cg end
+			local okP, pg = pcall(function() return Players.LocalPlayer:WaitForChild("PlayerGui", 5) end)
+			if okP and pg then hosts[#hosts + 1] = pg end
+
+			local gui
+			for _, h in ipairs(hosts) do
+				pcall(function()
+					local old = h:FindFirstChild("KhangKeyHint")
+					if old then old:Destroy() end
+					local s = Instance.new("ScreenGui")
+					s.Name = "KhangKeyHint"
+					s.ResetOnSpawn = false
+					s.IgnoreGuiInset = true
+					s.DisplayOrder = 998
+					s.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+					s.Parent = h
+					gui = s
+				end)
+				if gui then break end
+			end
+			if not gui then return end
+
+			local function rgb(r, gr, b)
+				return Color3.fromRGB(r, gr, b)
+			end
+
+			local function corner(inst, radius)
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(0, radius)
+				c.Parent = inst
+				return c
+			end
+
+			local function stroke(inst, thickness, color, transparency)
+				local s = Instance.new("UIStroke")
+				s.Thickness = thickness
+				s.Color = color
+				s.Transparency = transparency
+				s.Parent = inst
+				return s
+			end
+
+			-- soft outer glow
+			local glow = Instance.new("Frame")
+			glow.Name = "Glow"
+			glow.AnchorPoint = Vector2.new(0.5, 1)
+			glow.Position = UDim2.new(0.5, 0, 1, 188)
+			glow.Size = UDim2.new(0, W + 20, 0, H + 20)
+			glow.BackgroundColor3 = rgb(74, 88, 255)
+			glow.BackgroundTransparency = 0.9
+			glow.BorderSizePixel = 0
+			glow.Parent = gui
+			corner(glow, 22)
+
+			local card = Instance.new("Frame")
+			card.Name = "Card"
+			card.AnchorPoint = Vector2.new(0.5, 1)
+			card.Position = UDim2.new(0.5, 0, 1, 180)
+			card.Size = UDim2.new(0, W, 0, H)
+			card.BackgroundColor3 = rgb(12, 13, 25)
+			card.BackgroundTransparency = 0.02
+			card.BorderSizePixel = 0
+			card.ClipsDescendants = true
+			card.Parent = gui
+			corner(card, 16)
+
+			local bgGrad = Instance.new("UIGradient")
+			bgGrad.Rotation = 24
+			bgGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, rgb(12, 13, 24)),
+				ColorSequenceKeypoint.new(0.55, rgb(18, 16, 38)),
+				ColorSequenceKeypoint.new(1, rgb(33, 20, 62)),
+			})
+			bgGrad.Parent = card
+
+			-- ambient colour blobs
+			local blobA = Instance.new("Frame")
+			blobA.Size = UDim2.new(0, 170, 0, 170)
+			blobA.Position = UDim2.new(1, -90, 0, -100)
+			blobA.BackgroundColor3 = rgb(96, 72, 255)
+			blobA.BackgroundTransparency = 0.88
+			blobA.BorderSizePixel = 0
+			blobA.Parent = card
+			corner(blobA, 999)
+
+			local blobB = Instance.new("Frame")
+			blobB.Size = UDim2.new(0, 150, 0, 150)
+			blobB.Position = UDim2.new(0, -76, 1, -70)
+			blobB.BackgroundColor3 = rgb(0, 170, 255)
+			blobB.BackgroundTransparency = 0.91
+			blobB.BorderSizePixel = 0
+			blobB.Parent = card
+			corner(blobB, 999)
+
+			-- gradient rim
+			local rim = stroke(card, 1.5, rgb(255, 255, 255), 0.35)
+			local rimGrad = Instance.new("UIGradient")
+			rimGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, rgb(0, 195, 255)),
+				ColorSequenceKeypoint.new(0.5, rgb(148, 122, 255)),
+				ColorSequenceKeypoint.new(1, rgb(255, 95, 190)),
+			})
+			rimGrad.Parent = rim
+
+			local topLine = Instance.new("Frame")
+			topLine.Position = UDim2.new(0, 14, 0, 0)
+			topLine.Size = UDim2.new(1, -28, 0, 1)
+			topLine.BackgroundColor3 = rgb(255, 255, 255)
+			topLine.BackgroundTransparency = 0.88
+			topLine.BorderSizePixel = 0
+			topLine.Parent = card
+
+			-- K badge
+			local badge = Instance.new("Frame")
+			badge.Name = "Badge"
+			badge.Position = UDim2.new(0, 18, 0, 32)
+			badge.Size = UDim2.new(0, 46, 0, 46)
+			badge.BackgroundColor3 = rgb(82, 92, 248)
+			badge.BorderSizePixel = 0
+			badge.Parent = card
+			corner(badge, 14)
+
+			local badgeGrad = Instance.new("UIGradient")
+			badgeGrad.Rotation = 45
+			badgeGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, rgb(0, 200, 255)),
+				ColorSequenceKeypoint.new(1, rgb(144, 84, 255)),
+			})
+			badgeGrad.Parent = badge
+			stroke(badge, 1, rgb(255, 255, 255), 0.62)
+
+			local badgeText = Instance.new("TextLabel")
+			badgeText.Size = UDim2.new(1, 0, 1, 0)
+			badgeText.BackgroundTransparency = 1
+			badgeText.Font = Enum.Font.GothamBlack
+			badgeText.Text = "K"
+			badgeText.TextColor3 = rgb(255, 255, 255)
+			badgeText.TextSize = 23
+			badgeText.Parent = badge
+
+			local title = Instance.new("TextLabel")
+			title.Name = "Title"
+			title.Position = UDim2.new(0, 78, 0, 25)
+			title.Size = UDim2.new(1, -210, 0, 24)
+			title.BackgroundTransparency = 1
+			title.Font = Enum.Font.GothamBold
+			title.Text = "Nhập bất cứ gì để đăng nhập"
+			title.TextColor3 = rgb(255, 255, 255)
+			title.TextSize = 16
+			title.TextXAlignment = Enum.TextXAlignment.Left
+			title.Parent = card
+
+			local sub = Instance.new("TextLabel")
+			sub.Name = "Subtitle"
+			sub.Position = UDim2.new(0, 78, 0, 51)
+			sub.Size = UDim2.new(1, -190, 0, 20)
+			sub.BackgroundTransparency = 1
+			sub.Font = Enum.Font.GothamMedium
+			sub.Text = "Type anything in the box to log in"
+			sub.TextColor3 = rgb(148, 190, 250)
+			sub.TextSize = 13
+			sub.TextXAlignment = Enum.TextXAlignment.Left
+			sub.Parent = card
+
+			-- keyless pill
+			local pill = Instance.new("Frame")
+			pill.Name = "Pill"
+			pill.AnchorPoint = Vector2.new(1, 0.5)
+			pill.Position = UDim2.new(1, -18, 0.5, 0)
+			pill.Size = UDim2.new(0, 78, 0, 22)
+			pill.BackgroundColor3 = rgb(12, 42, 34)
+			pill.BackgroundTransparency = 0.08
+			pill.BorderSizePixel = 0
+			pill.Parent = card
+			corner(pill, 999)
+			stroke(pill, 1, rgb(64, 225, 150), 0.5)
+
+			local dot = Instance.new("Frame")
+			dot.Size = UDim2.new(0, 6, 0, 6)
+			dot.Position = UDim2.new(0, 10, 0.5, -3)
+			dot.BackgroundColor3 = rgb(64, 235, 155)
+			dot.BorderSizePixel = 0
+			dot.Parent = pill
+			corner(dot, 999)
+
+			local pillText = Instance.new("TextLabel")
+			pillText.Position = UDim2.new(0, 22, 0, 0)
+			pillText.Size = UDim2.new(1, -26, 1, 0)
+			pillText.BackgroundTransparency = 1
+			pillText.Font = Enum.Font.GothamBold
+			pillText.Text = "KEYLESS"
+			pillText.TextColor3 = rgb(132, 246, 182)
+			pillText.TextSize = 10
+			pillText.TextXAlignment = Enum.TextXAlignment.Left
+			pillText.Parent = pill
+
+			-- thin countdown bar
+			local barBg = Instance.new("Frame")
+			barBg.Position = UDim2.new(0, 0, 1, -2)
+			barBg.Size = UDim2.new(1, 0, 0, 2)
+			barBg.BackgroundColor3 = rgb(255, 255, 255)
+			barBg.BackgroundTransparency = 0.92
+			barBg.BorderSizePixel = 0
+			barBg.Parent = card
+			local barFill = Instance.new("Frame")
+			barFill.Size = UDim2.new(1, 0, 1, 0)
+			barFill.BackgroundColor3 = rgb(90, 200, 255)
+			barFill.BorderSizePixel = 0
+			barFill.Parent = barBg
+			local barGrad = Instance.new("UIGradient")
+			barGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, rgb(0, 210, 255)),
+				ColorSequenceKeypoint.new(0.5, rgb(140, 110, 255)),
+				ColorSequenceKeypoint.new(1, rgb(255, 90, 190)),
+			})
+			barGrad.Parent = barFill
+
+			-- subtle gloss sweep
+			local sheen = Instance.new("Frame")
+			sheen.Name = "Sheen"
+			sheen.Size = UDim2.new(0, 100, 1, 0)
+			sheen.Position = UDim2.new(0, -150, 0, 0)
+			sheen.Rotation = 18
+			sheen.BackgroundColor3 = rgb(255, 255, 255)
+			sheen.BackgroundTransparency = 0.92
+			sheen.BorderSizePixel = 0
+			sheen.Parent = card
+			local sheenGrad = Instance.new("UIGradient")
+			sheenGrad.Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			})
+			sheenGrad.Parent = sheen
+
+			local alive = true
+
+			local enterInfo = TweenInfo.new(0.46, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			TweenService:Create(card, enterInfo, { Position = UDim2.new(0.5, 0, 1, -32) }):Play()
+			TweenService:Create(glow, enterInfo, { Position = UDim2.new(0.5, 0, 1, -24) }):Play()
+
+			TweenService:Create(barFill, TweenInfo.new(DURATION, Enum.EasingStyle.Linear), {
+				Size = UDim2.new(0, 0, 1, 0),
+			}):Play()
+
+			task.spawn(function()
+				while alive do
+					local up = TweenService:Create(glow, TweenInfo.new(1.7, Enum.EasingStyle.Sine), {
+						BackgroundTransparency = 0.84,
+					})
+					up:Play()
+					up.Completed:Wait()
+					if not alive then break end
+					local down = TweenService:Create(glow, TweenInfo.new(1.7, Enum.EasingStyle.Sine), {
+						BackgroundTransparency = 0.92,
+					})
+					down:Play()
+					down.Completed:Wait()
+				end
+			end)
+
+			task.spawn(function()
+				task.wait(0.6)
+				while alive do
+					local sweep = TweenService:Create(sheen, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {
+						Position = UDim2.new(1, 150, 0, 0),
+					})
+					sweep:Play()
+					sweep.Completed:Wait()
+					if not alive then break end
+					sheen.Position = UDim2.new(0, -150, 0, 0)
+					task.wait(2.6)
+				end
+			end)
+
+			task.delay(DURATION, function()
+				alive = false
+				local outInfo = TweenInfo.new(0.34, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				TweenService:Create(card, outInfo, { Position = UDim2.new(0.5, 0, 1, 180) }):Play()
+				TweenService:Create(glow, outInfo, { Position = UDim2.new(0.5, 0, 1, 188) }):Play()
+				task.wait(0.38)
+				gui:Destroy()
+			end)
+		end)
+	end)
+end
 
 -- ---------------------------------------------------------- executor compat
 if type(hookfunction) ~= "function" then
@@ -406,14 +718,13 @@ end
 -- ------------------------------------------------------------------- config
 do
 	local g = getgenv()
-	if type(g.Key) ~= "string" or g.Key == "" then g.Key = "realkid" end
+	if type(g.Key) ~= "string" or g.Key == "" then g.Key = "KHANG_CRACKED" end
 	
 	if type(g.Config) == "table" and (type(g.Config.Key) ~= "string" or g.Config.Key == "") then
 		g.Config.Key = g.Key
 	end
 
 end
-
 -- ------------------------------------------------------ auth responder (rk14)
 -- Nothing is replayed from a fixed capture: the real handshake runs, the worker
 -- signs its own reply, the client verifies that signature, and only then is the
@@ -562,7 +873,7 @@ do
 			out.expiresAt = now + 25000
 			out.status = "AUTHORIZED"
 			if out.authorized ~= nil then out.authorized = true end
-			out.precheck = { 2139725016, 1124097443, 1370548606, 106790757 }
+			out.precheck = { 92753856, 63948353, 1197237568, 1484012416 }
 			S.patched = S.patched + 1
 			say("payload patched #" .. S.patched)
 		end
@@ -617,108 +928,164 @@ task.spawn(function()
 		end
 	end
 end)
-local function showKeyHint()
-	task.spawn(function()
-		pcall(function()
-			local Players = game:GetService("Players")
-			local TweenService = game:GetService("TweenService")
-			local hosts = {}
-			local okC, cg = pcall(function() return game:GetService("CoreGui") end)
-			if okC and cg then hosts[#hosts + 1] = cg end
-			local okP, pg = pcall(function() return Players.LocalPlayer:WaitForChild("PlayerGui", 5) end)
-			if okP and pg then hosts[#hosts + 1] = pg end
+-- -------------------------------------------- generic key panel bypass (v6)
+-- For sibling loaders whose own auth handshake still raises the key panel:
+-- locate the panel's check-button connections, walk the Lua callback upvalues
+-- for the auth state table (the one holding the worker URL), and replace the
+-- server verification closure with a stub returning AUTHORIZED plus the
+-- target's precheck/unlock payload. Connections are invoked directly because
+-- Real's firesignal / Connection:Fire are no-ops.
+local AUTO_KEY = "KHANG_CRACKED"
+local PREFERRED_SLOT = 25
+local PRECHECK = { 92753856, 63948353, 1197237568, 1484012416 }
+local UNLOCK = { "ReplicatedStorage", "Remotes", "CommF_" }
 
-			local sg
-			for _, h in ipairs(hosts) do
-				pcall(function()
-					local old = h:FindFirstChild("KhangKeyHint")
-					if old then old:Destroy() end
-					local g = Instance.new("ScreenGui")
-					g.Name = "KhangKeyHint"
-					g.ResetOnSpawn = false
-					g.IgnoreGuiInset = true
-					g.DisplayOrder = 998
-					g.Parent = h
-					sg = g
-				end)
-				if sg then break end
-			end
-			if not sg then return end
-
-			local box = Instance.new("Frame")
-			box.Name = "Box"
-			box.AnchorPoint = Vector2.new(0.5, 1)
-			box.Position = UDim2.new(0.5, 0, 1, 130)
-			box.Size = UDim2.new(0, 480, 0, 62)
-			box.BackgroundColor3 = Color3.fromRGB(14, 16, 28)
-			box.BackgroundTransparency = 0.08
-			box.BorderSizePixel = 0
-			box.Parent = sg
-			local bc = Instance.new("UICorner")
-			bc.CornerRadius = UDim.new(0, 14)
-			bc.Parent = box
-			local bs = Instance.new("UIStroke")
-			bs.Thickness = 1.5
-			bs.Transparency = 0.4
-			bs.Parent = box
-			local bsg = Instance.new("UIGradient")
-			bsg.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 190, 255)),
-				ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 90, 255)),
-			})
-			bsg.Parent = bs
-
-			local line1 = Instance.new("TextLabel")
-			line1.Position = UDim2.new(0, 16, 0, 10)
-			line1.Size = UDim2.new(1, -32, 0, 22)
-			line1.BackgroundTransparency = 1
-			line1.Font = Enum.Font.GothamBold
-			line1.Text = "Nhập bất kỳ cái gì vào ô để đăng nhập"
-			line1.TextColor3 = Color3.fromRGB(255, 255, 255)
-			line1.TextSize = 14
-			line1.Parent = box
-
-			local line2 = Instance.new("TextLabel")
-			line2.Position = UDim2.new(0, 16, 0, 32)
-			line2.Size = UDim2.new(1, -32, 0, 20)
-			line2.BackgroundTransparency = 1
-			line2.Font = Enum.Font.GothamMedium
-			line2.Text = "Type anything in the box to log in"
-			line2.TextColor3 = Color3.fromRGB(150, 200, 255)
-			line2.TextSize = 12
-			line2.Parent = box
-
-			local enterInfo = TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-			TweenService:Create(box, enterInfo, { Position = UDim2.new(0.5, 0, 1, -36) }):Play()
-
-			task.delay(8, function()
-				local outInfo = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-				TweenService:Create(box, outInfo, { Position = UDim2.new(0.5, 0, 1, 120) }):Play()
-				task.wait(0.4)
-				if sg.Parent then sg:Destroy() end
-			end)
-		end)
-	end)
+local function upvaluesOf(fn)
+	if type(fn) ~= "function" then return nil end
+	local getter = nil
+	if type(debug) == "table" and type(debug.getupvalues) == "function" then
+		getter = debug.getupvalues
+	elseif type(getupvalues) == "function" then
+		getter = getupvalues
+	end
+	if not getter then return nil end
+	local ok, ups = pcall(getter, fn)
+	if ok and type(ups) == "table" then return ups end
+	return nil
 end
 
+local function isWorkerValue(v)
+	return type(v) == "string"
+		and (v:find("workers.dev", 1, true) ~= nil or v:find("trungdao", 1, true) ~= nil)
+end
 
--- ------------------------------------------------- generic key panel fallback
--- If the auth responder never fires (custom JSON parser inside the chunk), this
--- fills any key-looking text box and presses the matching button.
-local function press(sig)
-	if type(sig) == "nil" then return false end
-	if type(firesignal) == "function" then
-		local ok = pcall(firesignal, sig)
-		if ok then return true end
-	end
-	if type(getconnections) == "function" then
-		local ok, list = pcall(getconnections, sig)
-		if ok and type(list) == "table" and #list > 0 then
-			for _, c in ipairs(list) do pcall(function() c:Fire() end) end
-			return true
-		end
+local function tableHasWorker(t)
+	if type(t) ~= "table" then return false end
+	for _, v in pairs(t) do
+		if isWorkerValue(v) then return true end
 	end
 	return false
+end
+
+local function isVerifyClosure(v)
+	if type(v) ~= "function" then return false end
+	local ups = upvaluesOf(v)
+	return ups ~= nil and #ups == 29
+end
+
+local function candidatesOf(H)
+	local list = {}
+	if type(H) ~= "table" then return list end
+	for k, v in pairs(H) do
+		if isVerifyClosure(v) then list[#list + 1] = k end
+	end
+	table.sort(list, function(a, b)
+		return tostring(a) < tostring(b)
+	end)
+	return list
+end
+
+local function qualifies(H)
+	if type(H) ~= "table" then return false end
+	if type(H[PREFERRED_SLOT]) == "function" and isVerifyClosure(H[PREFERRED_SLOT]) then
+		return true
+	end
+	return #candidatesOf(H) > 0
+end
+
+-- Breadth-first walk over the callback's upvalue tables; the auth state H is
+-- the nearest table that directly owns the worker URL and a verify closure.
+local function findAuthState(fn)
+	local ups = upvaluesOf(fn)
+	if not ups then return nil end
+	local seen, queue, head = {}, {}, 1
+	local function push(v, depth)
+		if type(v) == "table" and not seen[v] and depth <= 5 then
+			seen[v] = true
+			queue[#queue + 1] = { v = v, d = depth }
+		end
+	end
+	local fallback = nil
+	for _, uv in pairs(ups) do
+		if tableHasWorker(uv) then
+			if qualifies(uv) then return uv end
+			fallback = fallback or uv
+		end
+		push(uv, 1)
+	end
+	local visited = 0
+	while head <= #queue and visited < 240 do
+		local item = queue[head]
+		head = head + 1
+		visited = visited + 1
+		for _, v in pairs(item.v) do
+			if tableHasWorker(v) then
+				if qualifies(v) then return v end
+				fallback = fallback or v
+			end
+			push(v, item.d + 1)
+		end
+	end
+	return fallback
+end
+
+local function verifyStub(_key, _cb)
+	return true, "AUTHORIZED", {
+		precheck = PRECHECK,
+		unlock = UNLOCK,
+	}
+end
+
+local function installStub(H)
+	if type(H) ~= "table" then return false end
+	if type(H[PREFERRED_SLOT]) == "function" and isVerifyClosure(H[PREFERRED_SLOT]) then
+		H[PREFERRED_SLOT] = verifyStub
+		return true
+	end
+	local picks = candidatesOf(H)
+	if #picks == 1 then
+		H[picks[1]] = verifyStub
+		return true
+	end
+	return false
+end
+
+-- Multiple 29-upvalue candidates (unknown build): wrap them with spy-forwarders
+-- so the first auto-submit records which slot the handler actually calls.
+local function spyForward(H, picks)
+	local originals = {}
+	local state = { H = H, hit = nil, picks = picks, originals = originals }
+	for _, k in ipairs(picks) do
+		local orig = H[k]
+		originals[k] = orig
+		H[k] = function(...)
+			if state.hit == nil then state.hit = k end
+			return orig(...)
+		end
+	end
+	return state
+end
+
+local function commitSpy(spy)
+	if not spy or spy.hit == nil then return false end
+	local H = spy.H
+	for k, orig in pairs(spy.originals) do
+		H[k] = orig
+	end
+	H[spy.hit] = verifyStub
+	return true
+end
+
+local function guiHosts()
+	local list = {}
+	local okC, cg = pcall(function() return game:GetService("CoreGui") end)
+	if okC and cg then list[#list + 1] = cg end
+	local okP, pg = pcall(function()
+		local lp = game:GetService("Players").LocalPlayer
+		return lp and lp:FindFirstChild("PlayerGui")
+	end)
+	if okP and pg then list[#list + 1] = pg end
+	return list
 end
 
 local function buttonWanted(text)
@@ -731,83 +1098,201 @@ local function buttonWanted(text)
 	return false
 end
 
-local function guiLooksKey(gui)
-	local name = tostring(gui.Name or ""):lower()
-	if name:find("key", 1, true) or name:find("khóa", 1, true) or name:find("khoa", 1, true) then
-		return true
-	end
-	for _, d in ipairs(gui:GetDescendants()) do
-		if d:IsA("TextLabel") or d:IsA("TextButton") then
-			local t = tostring(d.Text or ""):lower()
-			if t:find("key", 1, true) or t:find("khóa", 1, true) or t:find("khoa", 1, true)
-				or t:find("đăng nhập", 1, true) or t:find("dang nhap", 1, true) then
-				return true
+local function findKeyPanel()
+	for _, h in ipairs(guiHosts()) do
+		local okK, kids = pcall(function() return h:GetChildren() end)
+		if okK and type(kids) == "table" then
+			for _, gui in ipairs(kids) do
+				local cls = ""
+				pcall(function() cls = gui.ClassName end)
+				if cls == "ScreenGui" then
+					local box, btn
+					local okD, desc = pcall(function() return gui:GetDescendants() end)
+					if okD and type(desc) == "table" then
+						for _, d in ipairs(desc) do
+							local dc = ""
+							pcall(function() dc = d.ClassName end)
+							if dc == "TextBox" then
+								if not box then box = d end
+							elseif dc == "TextButton" then
+								local txt = ""
+								pcall(function() txt = d.Text end)
+								if not btn and buttonWanted(txt) then btn = d end
+							end
+						end
+					end
+					if box and btn then return gui, box, btn end
+				end
 			end
 		end
 	end
-	return false
+	return nil, nil, nil
 end
 
-local function tryKeyPanels(used, key)
-	local Players = game:GetService("Players")
-	local hosts = {}
-	local okC, cg = pcall(function() return game:GetService("CoreGui") end)
-	if okC and cg then hosts[#hosts + 1] = cg end
-	local plr = Players.LocalPlayer
-	local pg = plr and plr:FindFirstChild("PlayerGui")
-	if pg then hosts[#hosts + 1] = pg end
+local function connectionsOf(btn)
+	local out, seen = {}, {}
+	if not btn then return out end
+	local function collect(sig)
+		if sig == nil or type(getconnections) ~= "function" then return end
+		local ok, list = pcall(getconnections, sig)
+		if not ok or type(list) ~= "table" then return end
+		for _, c in ipairs(list) do
+			if c ~= nil and not seen[c] then
+				seen[c] = true
+				out[#out + 1] = c
+			end
+		end
+	end
+	pcall(function() collect(btn.MouseButton1Click) end)
+	pcall(function() collect(btn.Activated) end)
+	pcall(function() collect(btn.MouseButton1Down) end)
+	pcall(function() collect(btn.MouseButton1Up) end)
+	return out
+end
 
-	local acted = false
-	for _, host in ipairs(hosts) do
-		for _, gui in ipairs(host:GetChildren()) do
-			if gui:IsA("ScreenGui") and guiLooksKey(gui) then
-				local box, btn
-				for _, d in ipairs(gui:GetDescendants()) do
-					if not box and d:IsA("TextBox") then box = d end
-					if not btn and d:IsA("TextButton") and buttonWanted(d.Text) then btn = d end
+local function connFunction(c)
+	local fn = nil
+	pcall(function() fn = c.Function end)
+	if type(fn) ~= "function" then
+		pcall(function() fn = c["function"] end)
+	end
+	return fn
+end
+
+task.spawn(function()
+	local waited = 0
+	while waited < 20 do
+		local ok, ready = pcall(function()
+			local lp = game:GetService("Players").LocalPlayer
+			return lp ~= nil and lp:FindFirstChild("PlayerGui") ~= nil
+		end)
+		if ok and ready then break end
+		waited = waited + 0.25
+		task.wait(0.25)
+	end
+
+	local hinted = false
+	local panels = setmetatable({}, { __mode = "k" })
+
+	for _ = 1, 900 do
+		local okLoop, err = pcall(function()
+			local panel, box, btn = findKeyPanel()
+			if not panel then return end
+
+			if not hinted then
+				hinted = true
+				pcall(function() showKeyHint() end)
+			end
+
+			local now = os.clock()
+			local st = panels[panel]
+			if not st then
+				st = {
+					first = now,
+					patched = false,
+					spy = nil,
+					connFns = {},
+					btn = btn,
+					baseText = btn and tostring(btn.Text) or "",
+					tries = 0,
+					nextTry = 0,
+					fallbackTries = 0,
+				}
+				panels[panel] = st
+			end
+			if btn then st.btn = btn end
+			if box then st.box = box end
+
+			if box and st.box ~= box then st.box = box end
+			if btn and st.btn ~= btn then
+				st.btn = btn
+				st.baseText = tostring(btn.Text or "")
+				st.patched = false
+				st.spy = nil
+			end
+
+			if st.btn then
+				local conns = connectionsOf(st.btn)
+				local fns = {}
+				for _, c in ipairs(conns) do
+					local fn = connFunction(c)
+					if fn then fns[#fns + 1] = fn end
 				end
-				if box then
-					if box.Text == "" then
-						box.Text = key
-						acted = true
-					end
-					if btn and not used[btn] then
-						used[btn] = true
-						local fired = press(btn.MouseButton1Click)
-						if not fired then fired = press(btn.Activated) end
-						if fired then
-							print("[rk14] key panel pressed (" .. tostring(gui.Name) .. ")")
-							acted = true
+				if #fns > 0 then st.connFns = fns end
+			end
+
+			-- 1) patch verify slot (preferred, unique candidate) or arm spies
+			if not st.patched then
+				for _, fn in ipairs(st.connFns) do
+					local H = findAuthState(fn)
+					if H then
+						if installStub(H) then
+							st.patched = true
+							break
+						end
+						if not st.spy then
+							local picks = candidatesOf(H)
+							if #picks > 1 then
+								st.spy = spyForward(H, picks)
+							end
 						end
 					end
 				end
 			end
+
+			-- 2) a spy recorded which candidate ran; swap that slot to the stub
+			if not st.patched and st.spy and st.spy.hit ~= nil then
+				if commitSpy(st.spy) then
+					st.spy = nil
+					st.patched = true
+					st.nextTry = now + 1.2
+				end
+			end
+
+			-- 3) auto-submit through the real callbacks
+			if st.patched then
+				if now >= st.first + 0.8 and now >= st.nextTry and st.tries < 8 then
+					local cur = ""
+					if st.btn then pcall(function() cur = tostring(st.btn.Text) end) end
+					if cur ~= st.baseText then
+						st.nextTry = now + 0.8
+					else
+						st.tries = st.tries + 1
+						st.nextTry = now + 2.2
+						if st.box then pcall(function() st.box.Text = AUTO_KEY end) end
+						for _, fn in ipairs(st.connFns) do
+							task.spawn(function() pcall(fn) end)
+						end
+						print("[rk-sub] auto-submit try " .. tostring(st.tries))
+					end
+				end
+			elseif st.spy ~= nil and st.spy.hit == nil then
+				-- 4) spy armed: click once so the handler calls the real verify
+				if now >= st.first + 0.8 and now >= st.nextTry and st.tries < 3 then
+					st.tries = st.tries + 1
+					st.nextTry = now + 2.2
+					if st.box then pcall(function() st.box.Text = AUTO_KEY end) end
+					for _, fn in ipairs(st.connFns) do
+						task.spawn(function() pcall(fn) end)
+					end
+					print("[rk-sub] spy probe try " .. tostring(st.tries))
+				end
+			elseif not st.patched and st.spy == nil then
+				-- 5) no auth table found: direct press fallback through callbacks
+				if #st.connFns > 0 and now >= st.first + 2.0 and now >= st.nextTry and st.fallbackTries < 2 then
+					st.fallbackTries = st.fallbackTries + 1
+					st.nextTry = now + 3.0
+					if st.box then pcall(function() st.box.Text = AUTO_KEY end) end
+					for _, fn in ipairs(st.connFns) do
+						task.spawn(function() pcall(fn) end)
+					end
+					print("[rk-sub] direct press fallback " .. tostring(st.fallbackTries))
+				end
+			end
+		end)
+		if not okLoop then
+			print("[rk-sub] loop error: " .. tostring(err):sub(1, 120))
 		end
-	end
-	return acted
-end
-
-task.spawn(function()
-	local Players = game:GetService("Players")
-	local plr = Players.LocalPlayer
-	for _ = 1, 150 do
-		if plr then break end
-		task.wait(0.1)
-		plr = Players.LocalPlayer
-	end
-	if not plr then return end
-	local key = "realkid"
-	local canHash = type(crypt) == "table" and type(crypt.hash) == "function"
-	if canHash then
-		local okh = pcall(crypt.hash, key, "sha256")
-		canHash = okh
-	end
-	if not canHash then key = "REALKIDFREE" end
-
-	local used = {}
-	for _ = 1, 180 do
-		local ok, acted = pcall(tryKeyPanels, used, key)
-		if ok and acted then showKeyHint() end
-		task.wait(1)
+		task.wait(0.2)
 	end
 end)
