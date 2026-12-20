@@ -45,12 +45,18 @@ Mirror: `https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/universal.lua`
 One shim for the whole RealKid family (BloxFruits, Egg, Hop, kaitunv4, kaitunlevi, kaitundungeon, anhdomixi).
 Runs main by default; switch with `getgenv().__rk21.run("hop")` or chain `__rk21_auto = {"main","kaitundungeon"}`.
 Precheck is picked per scriptId, so dungeon/kaitun/hop get their own gate payload. `__rk21.off()` restores every hook.
-## Picker hub (one script, choose a build)
+## Loaders - main and sub are split
 
-`lua
+**Main loader** - BloxFruits only, config screen, then run:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/lyfxos/blox-loader/main/main.lua"))()
+```
+
+**Sub loader** - pick a sibling (Kaitun Dungeon, KaiTun V4, Kaitun Leviathan, Kaitun Max, RealKid Hop, Egg, Halloween, Anh Do Mixi):
+
+```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/lyfxos/blox-loader/main/hub.lua"))()
-`
+```
 
-Mirror: `https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/hub.lua`
-
-Opens a menu of siblings (BloxFruits, Egg, Kaitun Dungeon, KaiTun V4, Kaitun Leviathan, Kaitun Max, Hop, Halloween, Anh Do Mixi). Picking one opens that build's loader config screen (toggles, dropdowns, numbers, key, string lists for Kaitun Dungeon / KaiTun V4 / Kaitun Leviathan, Key for main/max/hop), then `LƯU & CHẠY` writes those values into `getgenv()`, pulls `universal.lua` and runs that build keyless. Builds without loader config (Egg, Halloween, Anh Do Mixi) launch straight away. The build's own window is the in-game settings UI after that.
+Builds with loader config open a config screen (toggles, dropdowns, numbers, key, string lists) and `LƯU & CHẠY` writes them into `getgenv()` then runs that build keyless. Builds without loader config (Egg, Halloween, Anh Do Mixi) launch straight. Both loaders share `cfg.lua` (config screen) and `universal.lua` (keyless shim). Mirrors: `cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/...` (may lag the cache), `raw.githack.com/lyfxos/blox-loader/main/...`.
