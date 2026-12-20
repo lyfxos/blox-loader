@@ -45,3 +45,12 @@ Mirror: `https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/universal.lua`
 One shim for the whole RealKid family (BloxFruits, Egg, Hop, kaitunv4, kaitunlevi, kaitundungeon, anhdomixi).
 Runs main by default; switch with `getgenv().__rk21.run("hop")` or chain `__rk21_auto = {"main","kaitundungeon"}`.
 Precheck is picked per scriptId, so dungeon/kaitun/hop get their own gate payload. `__rk21.off()` restores every hook.
+## Picker hub (one script, choose a build)
+
+`lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/lyfxos/blox-loader/main/hub.lua"))()
+`
+
+Mirror: `https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/hub.lua`
+
+Opens a menu of siblings (BloxFruits, Egg, Kaitun Dungeon, KaiTun V4, Kaitun Leviathan, Kaitun Max, Hop, Halloween, Anh Do Mixi). Picking one seeds that build's default config, pulls `universal.lua` and runs that build keyless. The build's own window is the settings UI after that.
