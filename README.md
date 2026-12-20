@@ -53,4 +53,4 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/lyfxos/blox-loader/ma
 
 Mirror: `https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/hub.lua`
 
-Opens a menu of siblings (BloxFruits, Egg, Kaitun Dungeon, KaiTun V4, Kaitun Leviathan, Kaitun Max, Hop, Halloween, Anh Do Mixi). Picking one seeds that build's default config, pulls `universal.lua` and runs that build keyless. The build's own window is the settings UI after that.
+Opens a menu of siblings (BloxFruits, Egg, Kaitun Dungeon, KaiTun V4, Kaitun Leviathan, Kaitun Max, Hop, Halloween, Anh Do Mixi). Picking one opens that build's loader config screen (toggles, dropdowns, numbers, key, string lists for Kaitun Dungeon / KaiTun V4 / Kaitun Leviathan, Key for main/max/hop), then `LƯU & CHẠY` writes those values into `getgenv()`, pulls `universal.lua` and runs that build keyless. Builds without loader config (Egg, Halloween, Anh Do Mixi) launch straight away. The build's own window is the in-game settings UI after that.
