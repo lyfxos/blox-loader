@@ -26,7 +26,9 @@ Cac lan execute sau: hub mo thang, khong hien panel.
 - Khong dung `hookfunction` / `hookmetamethod` vao network.
 - Tu dong tra ve trang thai `AUTHORIZED` kem `precheck` va `unlock` cho bat ky key nao ban nhap.
 - Popup "CRACKED BY KHANG" + `discord.gg/VGbMGQbhUf` moi lan chay.
-- Tuong thich executor ho tro `getgenv`, `loadstring`, `game:HttpGet`, `getconnections`, `debug.getupvalues`, `queue_on_teleport`: Real, Wave, Delta, Solara, Xeno...
+- Anh menu: doi logo Topbar + nut noi (FAB) cua RealKid Hub sang wallpaper anime den trang (JPEG nhung san trong loader -> ghi `RealKidMenuImage.jpg` -> `getcustomasset`). Override truoc khi chay bang `getgenv().RealKidMenuImage = "rbxassetid://<id>"` neu muon anh khac.
+- Panel key: them dong huong dan song ngu "Nhập bất cứ gì vào ô để đăng nhập / Enter anything in the box to log in" (panel tu noi them 56px de chua dong nay).
+- Tuong thich executor ho tro `getgenv`, `loadstring`, `game:HttpGet`, `getconnections`, `debug.getupvalues`, `queue_on_teleport`, `writefile`, `getcustomasset`: Real, Wave, Delta, Solara, Xeno...
 
 ## Lien he
 
