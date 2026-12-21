@@ -4,7 +4,7 @@
 
 local REPO_RAW = "https://raw.githubusercontent.com/lyfxos/blox-loader/main/"
 local REPO_JSD = "https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/"
-local cfgURLs = { REPO_RAW .. "Config_UI.lua", REPO_JSD .. "Config_UI.lua" }
+local cfgURLs = { REPO_RAW .. "cfg.lua", REPO_JSD .. "cfg.lua" }
 local shimURLs = { REPO_RAW .. "universal.lua", REPO_JSD .. "universal.lua" }
 
 local env = _G
