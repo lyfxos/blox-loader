@@ -282,7 +282,7 @@ function env.rkcfg_open(opts)
 		end
 	end
 
-	local note = label(frame, opts.note or "field trống sẽ dùng mặc định của bản; Key để trống vẫn vào được nhờ keyless", 11, T.dim)
+	local note = label(frame, opts.note or "field trống sẽ dùng mặc định của bản", 11, T.dim)
 	note.Size = UDim2.new(1, -32, 0, 18)
 	note.Position = UDim2.new(0, 16, 1, -46)
 	note.TextWrapped = true
