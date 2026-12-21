@@ -59,4 +59,4 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/lyfxos/blox-loader/ma
 loadstring(game:HttpGet("https://raw.githubusercontent.com/lyfxos/blox-loader/main/sub.lua"))()
 ```
 
-Builds with loader config open a config screen (toggles, dropdowns, numbers, key, string lists) and `LƯU & CHẠY` writes them into `getgenv()` then runs that build keyless. Builds without loader config (Egg, Halloween, Anh Do Mixi) launch straight. Both loaders share `cfg.lua` (config screen) and `universal.lua` (keyless shim). Mirrors: `cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/...` (may lag the cache), `raw.githack.com/lyfxos/blox-loader/main/...`.
+Builds with loader config open a config screen (toggles, dropdowns, numbers, string lists, no key field - keyless) and `LƯU & CHẠY` writes them into `getgenv()` then runs that build keyless. Main (BloxFruits) and builds without loader config (Kaitun Max, RealKid Hop, Egg, Halloween, Anh Do Mixi) launch straight. Both loaders share `cfg.lua` (config screen) and `universal.lua` (keyless shim). Mirrors: `cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/...` (may lag the cache), `raw.githack.com/lyfxos/blox-loader/main/...`.
