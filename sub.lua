@@ -199,7 +199,7 @@ local SCHEMAS = {
 		})
 	end,
 	kaitunv4 = function()
-		return "KaiTun V4 - config loader", tableFields("config", V4_DEFAULT, {
+		local fields = tableFields("config", V4_DEFAULT, {
 			{ "Language", "Language", "select", { "vi", "en" } },
 			{ "Enabled", "Enabled", "bool" },
 			{ "Auto Load", "Auto Load (reload on teleport)", "bool" },
@@ -212,7 +212,7 @@ local SCHEMAS = {
 			{ "trainingAreas", "Training Area", "select", { "Bone", "Cake" } },
 			{ "HopNear", "Hop Near", "bool" },
 			{ "HopFullMoon", "Hop Full Moon", "bool" },
-			{ "Main.Account", "Main Account(s)", "list" },
+			{ "Main.Account", "Main Account", "text" },
 			{ "Main.Tier", "Main Tier", "number", nil, 1, 10 },
 			{ "Main.Gear", "Main Gear", "select", { "A-B-A", "B-A-B" } },
 			{ "Help.Account", "Help Account(s)", "list" },
@@ -224,6 +224,23 @@ local SCHEMAS = {
 			{ "Webhook.PingMode", "Webhook Ping Mode", "select", { "Không ping", "Ping" } },
 			{ "Webhook.UserId", "Webhook UserId", "text" },
 		})
+		-- Main.Account is one account: the loader expects { "acc" }, the editor a string.
+		for _, f in ipairs(fields) do
+			if f.label == "Main Account" then
+				f.get = function()
+					if type(env.config) ~= "table" then env.config = {} end
+					local v = tget(env.config, "Main.Account")
+					if v == nil then return "" end
+					if type(v) == "table" then return tostring(v[1] or "") end
+					return tostring(v)
+				end
+				f.set = function(v)
+					if type(env.config) ~= "table" then env.config = {} end
+					tset(env.config, "Main.Account", { tostring(v or "") })
+				end
+			end
+		end
+		return "KaiTun V4 - config loader", fields
 	end,
 	kaitunlevi = function()
 		return "Kaitun Leviathan - config loader", tableFields("Configs", LEVI_DEFAULT, {
