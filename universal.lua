@@ -118,6 +118,7 @@ local ALIASES = {
 
 local S = {
 	old = {},
+	hooked = {},
 	envelope = nil,
 	lastReq = nil,
 	patched = 0,
@@ -263,7 +264,9 @@ end
 -- request()/http_request/http.request/syn.request all take {Url, Body, Method}.
 -- The reply to action=auth carries the signed envelope; it is cached so a
 -- network failure later in the session can still be answered without a key.
-local function wireRequest(label, fn)
+local function wireRequest(label, owner, key)
+	if type(owner) ~= "table" then return end
+	local fn = owner[key]
 	if type(fn) ~= "function" then return end
 	local old
 	old = hookfunction(fn, function(opts, ...)
@@ -325,21 +328,25 @@ local function wireRequest(label, fn)
 		return res
 	end)
 	S.old[label] = old
+	-- hookfunction returns the original callable, not the installed slot. The
+	-- slot value after hooking is a trampoline object and the only handle
+	-- restorefunction accepts - keep both or off() can never unhook.
+	S.hooked[label] = owner[key]
 	say("hook " .. label)
 end
 
-wireRequest("env.request", env.request)
-wireRequest("env.http_request", env.http_request)
+wireRequest("env.request", env, "request")
+wireRequest("env.http_request", env, "http_request")
 -- Some executors keep the globals off getgenv; wire the raw global too when it
 -- is a different function, and the hook is idempotent per label.
 if rawget(_G, "request") ~= env.request then
-	wireRequest("_G.request", rawget(_G, "request"))
+	wireRequest("_G.request", _G, "request")
 end
 if rawget(_G, "http_request") ~= env.http_request then
-	wireRequest("_G.http_request", rawget(_G, "http_request"))
+	wireRequest("_G.http_request", _G, "http_request")
 end
-if type(http) == "table" then wireRequest("http.request", http.request) end
-if type(syn) == "table" then wireRequest("syn.request", syn.request) end
+if type(http) == "table" then wireRequest("http.request", http, "request") end
+if type(syn) == "table" then wireRequest("syn.request", syn, "request") end
 
 -- ----------------------------------------------------------- decode patch
 -- The organ of the whole shim: every sibling runs the signed envelope through
@@ -390,9 +397,10 @@ do
 		end
 		return out
 	end)
-	S.old.jsondecode = old
-	say("hook JSONDecode")
-end
+		S.old.jsondecode = old
+		S.hooked.jsondecode = HS.JSONDecode
+		say("hook JSONDecode")
+	end
 
 -- ---------------------------------------------------------- panel fallback
 -- Builds whose auth never reaches JSONDecode still raise a key panel. The
@@ -862,9 +870,9 @@ task.spawn(function()
 end)
 
 function S.off()
-	for label, orig in pairs(S.old) do
-		if type(orig) == "function" and type(restorefunction) == "function" then
-			pcall(restorefunction, orig)
+	for _, hooked in pairs(S.hooked) do
+		if type(hooked) == "function" and type(restorefunction) == "function" then
+			pcall(restorefunction, hooked)
 		end
 	end
 	say("restored")
