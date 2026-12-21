@@ -47,17 +47,14 @@ local function getShim()
 end
 
 -- ---------------------------------------------------------------- builds
--- Loader-side config only. Egg / Halloween / Anh Do Mixi carry no loader
--- config: they launch straight with nothing touched.
+-- Loader-side config only. Key-only builds (Kaitun Max, RealKid Hop) carry
+-- no loader config: they launch straight with nothing touched.
 local BUILDS = {
 	{ id = "kaitundungeon", label = "Kaitun Dungeon", hint = "dungeon" },
 	{ id = "kaitunv4",      label = "KaiTun V4",      hint = "race v4" },
 	{ id = "kaitunlevi",    label = "Kaitun Leviathan", hint = "leviathan" },
 	{ id = "kaitunmax",     label = "Kaitun Max",     hint = "max" },
 	{ id = "hop",           label = "RealKid Hop",    hint = "fruit hop" },
-	{ id = "egg",           label = "RealKid Egg",    hint = "egg island" },
-	{ id = "halloween",     label = "Halloween",      hint = "event" },
-	{ id = "anhdomixi",     label = "Anh Do Mixi",    hint = "sibling" },
 }
 local BUILD_BY_ID = {}
 for _, b in ipairs(BUILDS) do BUILD_BY_ID[b.id] = b end
