@@ -246,12 +246,22 @@ if type(syn) == "table" then wireRequest("syn.request", syn.request) end
 do
 	local HS = game:GetService("HttpService")
 	local jd = HS.JSONDecode
+	local function looksAuth(out)
+		if type(out) ~= "table" then return false end
+		if type(out.audience) == "string" and out.audience == "realkid-auth" then return true end
+		if out.status == "INVALID" or out.status == "AUTHORIZED" then return true end
+		local hasId = out.scriptId ~= nil or out.hwid ~= nil or out.nonce ~= nil
+		if hasId and (out.status ~= nil or out.keyHash ~= nil or out.authorized ~= nil or out.valid ~= nil) then
+			return true
+		end
+		if out.authorized ~= nil and (out.keyHash ~= nil or out.expiresAt ~= nil) then return true end
+		if out.valid ~= nil and (out.keyHash ~= nil or out.scriptId ~= nil) then return true end
+		return false
+	end
 	local old
 	old = hookfunction(jd, function(self, body, ...)
 		local out = old(self, body, ...)
-		if type(out) == "table"
-			and type(out.audience) == "string"
-			and out.audience == "realkid-auth" then
+		if looksAuth(out) then
 			local req = S.lastReq
 			if type(req) == "string" then
 				for _, k in ipairs({ "nonce", "challenge", "hwid", "hwid2", "jobId", "scriptId" }) do
@@ -269,6 +279,8 @@ do
 			out.expiresAt = now + 25000
 			out.status = "AUTHORIZED"
 			if out.authorized ~= nil then out.authorized = true end
+			if out.valid ~= nil then out.valid = true end
+			if out.success ~= nil then out.success = true end
 			out.precheck = precheckFor(out.scriptId)
 			S.patched = S.patched + 1
 			say("payload patched #" .. S.patched .. " scriptId=" .. tostring(out.scriptId))
