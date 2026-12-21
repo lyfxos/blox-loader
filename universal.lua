@@ -184,6 +184,74 @@ local function hasSignature(res)
 	return body:find('"signature"', 1, true) ~= nil
 end
 
+-- Synthetic envelope: the worker answers an invalid/version-5 key with plain
+-- 403 FORBIDDEN instead of a signed payload, so the JSONDecode flip never
+-- runs. Mint an unsigned-for-verification RS256-shaped envelope with the same
+-- payload fields the real server signs; builds decode the payload and read
+-- status/precheck off it.
+local B64U = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+local function b64url(s)
+	local out = {}
+	local i = 1
+	while i <= #s do
+		local a = s:byte(i) or 0
+		local b = s:byte(i + 1)
+		local c = s:byte(i + 2)
+		local b1 = math.floor(a / 4)
+		local b2 = (a % 4) * 16 + (b and math.floor(b / 16) or 0)
+		out[#out + 1] = B64U:sub(b1 + 1, b1 + 1) .. B64U:sub(b2 + 1, b2 + 1)
+		if b then
+			local b3 = (b % 16) * 4 + (c and math.floor(c / 64) or 0)
+			out[#out + 1] = B64U:sub(b3 + 1, b3 + 1)
+			if c then out[#out + 1] = B64U:sub(c % 64 + 1, c % 64 + 1) end
+		end
+		i = i + 3
+	end
+	return table.concat(out)
+end
+
+local function jstr(x)
+	return tostring(x):gsub('[\\"\r\n]', function(c)
+		if c == "\\" then return "\\\\" end
+		if c == '"' then return '\\"' end
+		if c == "\n" then return "\\n" end
+		return "\\r"
+	end)
+end
+
+local function synthEnvelope(req)
+	req = type(req) == "string" and req or ""
+	local scriptId = field(req, "scriptId") or "main"
+	local now = math.floor(os.time() * 1000)
+	local ver = tonumber(req:match('"version"%s*:%s*(%d+)')) or 4
+	local pre = precheckFor(scriptId)
+	local parts = {
+		'"version":' .. ver,
+		'"audience":"realkid-auth"',
+	}
+	for _, k in ipairs({ "nonce", "hwid", "hwid2" }) do
+		local v = field(req, k)
+		if v then parts[#parts + 1] = '"' .. k .. '":"' .. jstr(v) .. '"' end
+	end
+	local reqKey = field(req, "key")
+	if reqKey and type(crypt) == "table" and type(crypt.hash) == "function" then
+		local okh, h = pcall(crypt.hash, reqKey, "sha256")
+		if okh and type(h) == "string" then parts[#parts + 1] = '"keyHash":"' .. jstr(h) .. '"' end
+	end
+	for _, k in ipairs({ "scriptId", "jobId", "challenge" }) do
+		local v = field(req, k)
+		if v then parts[#parts + 1] = '"' .. k .. '":"' .. jstr(v) .. '"' end
+	end
+	parts[#parts + 1] = '"status":"AUTHORIZED"'
+	parts[#parts + 1] = '"issuedAt":' .. (now - 5000)
+	parts[#parts + 1] = '"expiresAt":' .. (now + 25000)
+	parts[#parts + 1] = '"precheck":[' .. table.concat(pre, ",") .. ']'
+	local payload = "{" .. table.concat(parts, ",") .. "}"
+	local sig = string.rep("A", 342)
+	return '{"version":' .. ver .. ',"alg":"RS256","kid":"a987fcfbfc8fc7e5","payload":"'
+		.. b64url(payload) .. '","signature":"' .. sig .. '"}'
+end
+
 local function note(label, action, url)
 	local key = label .. ":" .. tostring(action)
 	if S.seen[key] then return end
@@ -207,17 +275,26 @@ local function wireRequest(label, fn)
 
 		local ok, res = pcall(old, opts, ...)
 		if not ok then
-			if action == "auth" and S.envelope then
-				return synthetic(S.envelope, "application/json")
+			if action == "auth" then
+				if S.envelope then return synthetic(S.envelope, "application/json") end
+				say("auth request failed, serving synthetic envelope")
+				return synthetic(synthEnvelope(body), "application/json")
 			end
 			return { StatusCode = 500, StatusMessage = "ERR", Headers = {}, Body = "", Success = false }
 		end
 
-		if hasSignature(res) then
+		if action == "auth" then
+			local rbody = type(res) == "table" and res.Body or ""
+			local signed = type(rbody) == "string" and rbody:find('"signature"', 1, true) ~= nil
+			if signed then
+				S.envelope = rbody
+			else
+				local code = type(res) == "table" and tonumber(res.StatusCode) or 0
+				say("auth reply not signed (status " .. tostring(code) .. "), serving synthetic envelope")
+				return synthetic(synthEnvelope(body), "application/json")
+			end
+		elseif hasSignature(res) then
 			S.envelope = res.Body
-		elseif action == "auth" and S.envelope then
-			say("auth reply had no envelope, serving cached")
-			return synthetic(S.envelope, "application/json")
 		end
 		return res
 	end)
