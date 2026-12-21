@@ -1,11 +1,10 @@
 --!nocheck
 -- RealKid main loader - BloxFruits via the universal keyless shim.
--- No picker: one build, its config screen, then run. Sub builds live in
--- hub.lua and never load from here.
+-- Keyless: no key box, no config screen - load once, run main.
+-- Sub builds live in sub.lua and never load from here.
 
 local REPO_RAW = "https://raw.githubusercontent.com/lyfxos/blox-loader/main/"
 local REPO_JSD = "https://cdn.jsdelivr.net/gh/lyfxos/blox-loader@main/"
-local cfgURLs = { REPO_RAW .. "cfg.lua", REPO_JSD .. "cfg.lua" }
 local shimURLs = { REPO_RAW .. "universal.lua", REPO_JSD .. "universal.lua" }
 
 local env = _G
@@ -20,16 +19,6 @@ local function fetchAny(urls)
 		if ok and type(src) == "string" and #src > 100 then return src end
 	end
 	return nil
-end
-
-local function ensureConfigUI()
-	if type(env.rkcfg_open) == "function" then return true end
-	local src = fetchAny(cfgURLs)
-	if not src then return false end
-	local fn = loadstring(src)
-	if type(fn) ~= "function" then return false end
-	local ok = pcall(fn)
-	return ok and type(env.rkcfg_open) == "function"
 end
 
 local function getShim()
@@ -53,7 +42,6 @@ local function launch()
 		warn("[rk-main] shim unreachable")
 		return false
 	end
-	if env.Key == nil then env.Key = "" end
 	local ok = shim.run("main")
 	print("[rk-main] launch main ok=" .. tostring(ok))
 	return ok
@@ -63,23 +51,4 @@ env.RealKidLoader = { launch = launch }
 
 if type(env.__rk_hub_menu) == "function" then pcall(env.__rk_hub_menu) end
 
-task.spawn(function()
-	local ok, err = pcall(function()
-		if not ensureConfigUI() then
-			warn("[rk-main] config screen unreachable")
-			return
-		end
-		env.rkcfg_open({
-			title = "REALKID MAIN",
-			subtitle = "BloxFruits - keyless, không cần key",
-			fields = {
-				{ label = "Key", kind = "text",
-					get = function() return env.Key or "" end,
-					set = function(v) env.Key = tostring(v or "") end },
-			},
-			onRun = launch,
-			backLabel = "ĐÓNG",
-		})
-	end)
-	if not ok then warn("[rk-main] menu error: " .. tostring(err)) end
-end)
+task.spawn(launch)
