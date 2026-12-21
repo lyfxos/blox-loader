@@ -273,6 +273,32 @@ local function wireRequest(label, fn)
 		if action == "auth" then S.lastReq = body end
 		if action then note(label, action, url) end
 
+		-- The worker rejects keyed-build calls without the client marker (403
+		-- FORBIDDEN), and rejects JSON bodies without the content type. Scripts
+		-- vary in which headers they forward through the executor, so fill both
+		-- in on a copied request table rather than trusting the caller.
+		if type(opts) == "table" and isWorkerUrl(url) then
+			local headers = {}
+			local srcHeaders = opts.Headers or opts.headers
+			if type(srcHeaders) == "table" then
+				for k, v in pairs(srcHeaders) do headers[k] = v end
+			end
+			local hasClient, hasType = false, false
+			for k in pairs(headers) do
+				local lk = tostring(k):lower()
+				if lk == "x-realkid-client" then hasClient = true end
+				if lk == "content-type" then hasType = true end
+			end
+			if not hasClient then headers["X-RealKid-Client"] = "roblox-keyed-build" end
+			if not hasType then headers["Content-Type"] = "application/json" end
+			opts = {
+				Url = opts.Url or opts.url,
+				Method = opts.Method or opts.method or "POST",
+				Headers = headers,
+				Body = opts.Body or opts.body,
+			}
+		end
+
 		local ok, res = pcall(old, opts, ...)
 		if not ok then
 			if action == "auth" then
