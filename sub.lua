@@ -84,7 +84,6 @@ local LEVI_GUNS = {
 }
 
 local DUNGEON_DEFAULT = {
-	Key = "",
 	MainAccount = "",
 	Difficulty = "Normal",
 	MinPlayers = 2,
@@ -93,7 +92,6 @@ local DUNGEON_DEFAULT = {
 	CardPriority = { "Lifesteal", "HYPER!" },
 }
 local V4_DEFAULT = {
-	Key = "",
 	Language = "vi",
 	Enabled = true,
 	["Auto Load"] = true,
@@ -112,7 +110,6 @@ local V4_DEFAULT = {
 	HopFullMoon = true,
 }
 local LEVI_DEFAULT = {
-	Key = "",
 	Quest = {
 		["Evo Race V1"] = true, ["Evo Race V2"] = true,
 		["RGB Haki"] = true, ["Pull Lerver"] = true,
@@ -138,8 +135,6 @@ local function seed(build)
 		env.config = fill(env.config, V4_DEFAULT)
 	elseif build.id == "kaitunlevi" then
 		env.Configs = fill(env.Configs, LEVI_DEFAULT)
-	elseif build.id == "kaitunmax" or build.id == "hop" then
-		if env.Key == nil then env.Key = "" end
 	end
 end
 
@@ -195,18 +190,9 @@ local function tableFields(var, defaults, spec)
 	return fields
 end
 
-local function keyFields()
-	return {
-		{ label = "Key", kind = "text",
-			get = function() return env.Key or "" end,
-			set = function(v) env.Key = tostring(v or "") end },
-	}
-end
-
 local SCHEMAS = {
 	kaitundungeon = function()
 		return "Kaitun Dungeon - config loader", tableFields("Config", DUNGEON_DEFAULT, {
-			{ "Key", "Key", "text" },
 			{ "MainAccount", "Main Account", "text" },
 			{ "Difficulty", "Difficulty", "select", { "Normal", "Hard", "Challenge" } },
 			{ "MinPlayers", "Min Players", "number", nil, 1, 4 },
@@ -217,7 +203,6 @@ local SCHEMAS = {
 	end,
 	kaitunv4 = function()
 		return "KaiTun V4 - config loader", tableFields("config", V4_DEFAULT, {
-			{ "Key", "Key", "text" },
 			{ "Language", "Language", "select", { "vi", "en" } },
 			{ "Enabled", "Enabled", "bool" },
 			{ "Auto Load", "Auto Load (reload on teleport)", "bool" },
@@ -245,7 +230,6 @@ local SCHEMAS = {
 	end,
 	kaitunlevi = function()
 		return "Kaitun Leviathan - config loader", tableFields("Configs", LEVI_DEFAULT, {
-			{ "Key", "Key", "text" },
 			{ "Quest.Evo Race V1", "Quest: Evo Race V1", "bool" },
 			{ "Quest.Evo Race V2", "Quest: Evo Race V2", "bool" },
 			{ "Quest.RGB Haki", "Quest: RGB Haki", "bool" },
@@ -264,8 +248,6 @@ local SCHEMAS = {
 			{ "Webhook.Interval", "Webhook Interval", "number", nil, 30, 3600 },
 		})
 	end,
-	kaitunmax = function() return "Kaitun Max - config loader", keyFields() end,
-	hop = function() return "RealKid Hop - config loader", keyFields() end,
 }
 
 -- ------------------------------------------------------------------ runner
