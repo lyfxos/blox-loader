@@ -123,14 +123,19 @@ local LEVI_DEFAULT = {
 	Webhook = { URL = "", Interval = 300 },
 }
 
-local DEFAULTS = { kaitundungeon = DUNGEON_DEFAULT, kaitunv4 = V4_DEFAULT, kaitunlevi = LEVI_DEFAULT }
+local DEFAULTS = {
+	kaitundungeon = DUNGEON_DEFAULT,
+	kaitunv4 = V4_DEFAULT,
+	kaitunlevi = LEVI_DEFAULT,
+	kaitunmax = LEVI_DEFAULT,
+}
 
 local function seed(build)
 	if build.id == "kaitundungeon" then
 		env.Config = fill(env.Config, DUNGEON_DEFAULT)
 	elseif build.id == "kaitunv4" then
 		env.config = fill(env.config, V4_DEFAULT)
-	elseif build.id == "kaitunlevi" then
+	elseif build.id == "kaitunlevi" or build.id == "kaitunmax" then
 		env.Configs = fill(env.Configs, LEVI_DEFAULT)
 	end
 end
@@ -241,6 +246,26 @@ local SCHEMAS = {
 			end
 		end
 		return "KaiTun V4 - config loader", fields
+	end,
+	kaitunmax = function()
+		return "Kaitun Max - config loader", tableFields("Configs", LEVI_DEFAULT, {
+			{ "Quest.Evo Race V1", "Quest: Evo Race V1", "bool" },
+			{ "Quest.Evo Race V2", "Quest: Evo Race V2", "bool" },
+			{ "Quest.RGB Haki", "Quest: RGB Haki", "bool" },
+			{ "Quest.Pull Lerver", "Quest: Pull Lever", "bool" },
+			{ "GetMelee", "Get Melee (buy + mastery)", "bool" },
+			{ "Sword", "Swords (one per line)", "list" },
+			{ "Gun", "Guns (one per line)", "list" },
+			{ "Auto Active Race V4", "Auto Activate Race V4", "bool" },
+			{ "FPS Limit", "FPS Limit", "number", nil, 30, 240 },
+			{ "Auto Load", "Auto Load", "bool" },
+			{ "Boost FPS", "Boost FPS", "bool" },
+			{ "Hop Fruits", "Hop Fruits", "bool" },
+			{ "Hop Near.Enabled", "Hop Near: Enabled", "bool" },
+			{ "Hop Near.Distance", "Hop Near: Distance", "number", nil, 100, 2000 },
+			{ "Webhook.URL", "Webhook URL", "text" },
+			{ "Webhook.Interval", "Webhook Interval", "number", nil, 30, 3600 },
+		})
 	end,
 	kaitunlevi = function()
 		return "Kaitun Leviathan - config loader", tableFields("Configs", LEVI_DEFAULT, {
